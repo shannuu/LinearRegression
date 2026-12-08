@@ -2,7 +2,7 @@ import numpy as np
 import pandas as pd
 
 def initialize_parameters(data):
-    weights = np.zeros(len(data.columns))
+    weights = np.zeros(data.shape[1])
     bias = 0
     return weights,bias
 
@@ -24,13 +24,29 @@ def calculate_gradients(data, y_actual, y_predicted):
 
     return dw, db
 
+
 def fit(data, y_actual, learning_rate=0.01, epochs=1000):
+
     weights, bias = initialize_parameters(data)
 
+    training_losses = []
+
     for i in range(epochs):
+
+        # Predictions
         y_predicted = predict(data, weights, bias)
+
+        # Calculate gradients
         dw, db = calculate_gradients(data, y_actual, y_predicted)
+
+        # Update parameters
         weights = weights - learning_rate * dw
         bias = bias - learning_rate * db
 
-    return weights, bias
+        # Calculate loss after parameter updates
+        updated_predictions = predict(data, weights, bias)
+        loss = calculate_l2_loss(y_actual, updated_predictions)
+
+        training_losses.append(loss)
+
+    return weights, bias, training_losses

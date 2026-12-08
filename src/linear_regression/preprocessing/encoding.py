@@ -1,56 +1,79 @@
+
 import pandas as pd
-from sklearn.preprocessing import OneHotEncoder
-from sklearn.preprocessing import OrdinalEncoder
+from sklearn.preprocessing import OneHotEncoder, OrdinalEncoder
 
 
-def ordinal_encode(data, column, categories=None):
+def encode_features(x_train, x_test, method="onehot"):
 
-    encoder = OrdinalEncoder(
-        categories=categories if categories else "auto",
-        handle_unknown="use_encoded_value",
-        unknown_value=-1
-    )
+    # Automatically identify categorical columns
+    categorical_columns = x_train.select_dtypes(
+        include=["object", "category"]
+    ).columns.tolist()
 
-    data[column] = encoder.fit_transform(data[[column]])
+    if not categorical_columns:
+        return x_train, x_test, None
 
-    return data, encoder
-
-def one_hot_encode(data, column):
-    encoder = OneHotEncoder(sparse_output=False, handle_unknown="ignore")
-    encoded = encoder.fit_transform(data[[column]])
-    encoded_df = pd.DataFrame(
-        encoded,
-        columns=encoder.get_feature_names_out([column]),
-        index=data.index
-    )
-
-    data = data.drop(columns=[column])
-    data = pd.concat([data, encoded_df], axis=1)
-
-    return data, encoder
-
-
-def target_encode(data, column, target):
-
-    means = data.groupby(column)[target].mean()
-
-    data[column] = data[column].map(means)
-
-    return data, means
-
-def encode_features(data, column, method="onehot", target=None, categories=None):
-
+    # One-Hot Encoding
     if method == "onehot":
-        return one_hot_encode(data, column)
 
+        encoder = OneHotEncoder(
+            sparse_output=False,
+            handle_unknown="ignore"
+        )
+
+        train_encoded = encoder.fit_transform(
+            x_train[categorical_columns]
+        )
+
+        test_encoded = encoder.transform(
+            x_test[categorical_columns]
+        )
+
+        feature_names = encoder.get_feature_names_out(
+            categorical_columns
+        )
+
+        train_encoded = pd.DataFrame(
+            train_encoded,
+            columns=feature_names,
+            index=x_train.index
+        )
+
+        test_encoded = pd.DataFrame(
+            test_encoded,
+            columns=feature_names,
+            index=x_test.index
+        )
+
+    # Ordinal Encoding
     elif method == "ordinal":
-        return ordinal_encode(data, column, categories)
 
-    elif method == "target":
-        if target is None:
-            raise ValueError("Target column must be provided for target encoding")
+        encoder = OrdinalEncoder(
+            handle_unknown="use_encoded_value",
+            unknown_value=-1
+        )
 
-        return target_encode(data, column, target)
+        train_encoded = pd.DataFrame(
+            encoder.fit_transform(x_train[categorical_columns]),
+            columns=categorical_columns,
+            index=x_train.index
+        )
+
+        test_encoded = pd.DataFrame(
+            encoder.transform(x_test[categorical_columns]),
+            columns=categorical_columns,
+            index=x_test.index
+        )
 
     else:
         raise ValueError("Invalid encoding method")
+
+    # Remove original categorical columns
+    x_train = x_train.drop(columns=categorical_columns)
+    x_test = x_test.drop(columns=categorical_columns)
+
+    # Combine numerical and encoded features
+    x_train = pd.concat([x_train, train_encoded], axis=1)
+    x_test = pd.concat([x_test, test_encoded], axis=1)
+
+    return x_train, x_test, encoder

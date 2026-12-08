@@ -8,18 +8,18 @@ from linear_regression.preprocessing.missing_data import handle_missing_values
 from linear_regression.preprocessing.encoding import encode_features
 from linear_regression.preprocessing.scaling import scale_features
 
-from linear_regression.models.linear_regression import fit, predict
-from linear_regression.models.linear_regression import calculate_l2_loss
+from linear_regression.models.linear_regression import fit, predict, calculate_l2_loss
 
 
 def run_training_pipeline(
     file_path,
     target,
+    test_size,
     missing_method="median",
     encoding_method="onehot",
     scaling_method="standardize",
     learning_rate=0.01,
-    iterations=1000
+    epochs=1000
 ):
 
     # 1. Load dataset
@@ -29,14 +29,18 @@ def run_training_pipeline(
     validate_dataset(data, target)
 
     # 3. Split features and target
-    x_train, x_test, y_train, y_test = prepare_data(data, target, test_size=0.2)
+    x_train, x_test, y_train, y_test = prepare_data(data, target, test_size=test_size)
 
     # 4. Handle missing values
     x_train = handle_missing_values(x_train, missing_method)
     x_test = handle_missing_values(x_test, missing_method)
 
     # 5. Encode categorical features
-    # Encoding integration will be added here.
+    x_train, x_test, encoder = encode_features(
+    x_train,
+    x_test,
+    method=encoding_method
+)
 
     # 6. Scale numerical features
     x_train_scaled, x_test_scaled, scaler = scale_features(
@@ -46,32 +50,37 @@ def run_training_pipeline(
     )
 
     # 7. Train model
-    weights, bias = fit(
+    weights, bias, training_losses = fit(
         x_train_scaled,
         y_train,
         learning_rate,
-        iterations
+        epochs
     )
 
     # 8. Make predictions
     y_predicted = predict(x_test_scaled, weights, bias)
 
-    # 9. Calculate test cost
-    test_cost = calculate_l2_loss(y_test, y_predicted)
+    # 9. Calculate test loss
+    test_loss = calculate_l2_loss(y_test, y_predicted)
 
     return {
         "weights": weights,
         "bias": bias,
+        "encoder": encoder,
         "scaler": scaler,
         "predictions": y_predicted,
-        "test_mse": test_cost
+        "test_loss": test_loss,
+        "training_losses": training_losses
     }
 
 
 if __name__ == "__main__":
     results = run_training_pipeline(
         file_path="src/linear_regression/data/housing.csv",
-        target="median_house_value"
+        target="median_house_value",
+        test_size=0.2
     )
 
-    print("Test MSE:", results["test_mse"])
+    print("Initial Training Loss:", results["training_losses"][0])
+    print("Final Training Loss:", results["training_losses"][-1])
+    print("Test MSE:", results["test_loss"])
