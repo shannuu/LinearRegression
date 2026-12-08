@@ -10,7 +10,7 @@ def predict(data, weights, bias):
     predictions = np.dot(data, weights) + bias
     return predictions
 
-def calculate_l2_loss(y_actual, y_predicted):
+def calculate_mse(y_actual, y_predicted):
     mse = np.mean((y_predicted - y_actual)**2)
     return mse
 
@@ -45,7 +45,7 @@ def fit(data, y_actual, learning_rate=0.01, epochs=1000):
 
         # Calculate loss after parameter updates
         updated_predictions = predict(data, weights, bias)
-        loss = calculate_l2_loss(y_actual, updated_predictions)
+        loss = calculate_mse(y_actual, updated_predictions)
 
         training_losses.append(loss)
 

@@ -7,7 +7,8 @@ from linear_regression.preprocessing.encoding import encode_features
 from linear_regression.preprocessing.scaling import scale_features
 
 from linear_regression.models.linear_regression import fit, predict
-
+from linear_regression.evaluation.metrics import evaluate_model
+from linear_regression.evaluation.visualization import plot_training_loss, plot_actual_vs_predicted, plot_residuals, plot_residual_distribution
 
 def run_training_pipeline(
     file_path,
@@ -19,13 +20,6 @@ def run_training_pipeline(
     learning_rate=0.01,
     epochs=1000
 ):
-    """
-    Load data, preprocess it, train the linear regression model,
-    and generate predictions for the test set.
-
-    This function returns results without printing metrics or
-    displaying plots. Those can be selected separately.
-    """
 
     # 1. Load dataset
     data = data_loader(file_path)
@@ -78,3 +72,17 @@ def run_training_pipeline(
         "predictions": y_predicted,
         "training_losses": training_losses
     }
+
+
+results = run_training_pipeline(
+    file_path="data/housing.csv",
+    target="median_house_value",
+    test_size=0.2,
+)
+
+evaluation_results = evaluate_model(results["y_test"], results["predictions"])
+
+plot_training_loss(results["training_losses"])
+plot_actual_vs_predicted(results["y_test"], results["predictions"])
+plot_residuals(results["y_test"], results["predictions"])
+plot_residual_distribution(results["y_test"], results["predictions"])
